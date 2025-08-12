@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Oral Ease — Appointment to WhatsApp</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:0;padding:18px;background:#f4f6f8}
+    .card{max-width:720px;margin:20px auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 8px 30px rgba(12,20,40,0.06)}
+    h2{margin:0 0 8px}
+    label{display:block;margin-top:10px;font-size:14px;color:#222}
+    input,textarea,button,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #ddd;font-size:15px}
+    .row{display:flex;gap:10px}
+    .row .col{flex:1}
+    .actions{display:flex;gap:10px;margin-top:12px}
+    .hint{font-size:13px;color:#555;margin-top:8px}
+    .small{font-size:13px;color:#666}
+    .badge{display:inline-block;background:#eef;padding:6px 8px;border-radius:8px;margin-right:8px}
+    ul.list{padding-left:18px}
+    .staff-list {margin-top:8px}
+    .staff-item{display:flex;gap:8px;align-items:center;margin-top:6px}
+    .staff-item span{flex:1}
+    .link-list a{display:block;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Appointment → WhatsApp (Oral Ease)</h2>
+    <div class="small">Patient info দিন — নিচের "Send (Patient + Team)" ক্লিক করলে patient + team সকলের জন্য WhatsApp links খুলবে।</div>
+
+    <label>Patient Name</label>
+    <input id="pname" placeholder="মরহুম/মিস/মিঃ ... " />
+
+    <label>Patient Phone (e.g., 017XXXXXXXX)</label>
+    <input id="phone" placeholder="01712345678" />
+
+    <div class="row">
+      <div class="col">
+        <label>Appointment Date</label>
+        <input id="date" type="date" />
+      </div>
+      <div class="col">
+        <label>Time</label>
+        <input id="time" type="time" />
+      </div>
+    </div>
+
+    <label>Note (optional)</label>
+    <input id="note" placeholder="রুট ক্যানাল / চেকআপ ইত্যাদি" />
+
+    <hr style="margin-top:14px"/>
+
+    <h3 style="margin:6px 0 6px;font-size:16px">Team (Doctors / Reception)</h3>
+    <div class="small">প্রত্যেক নম্বর নতুন লাইনে লিখে Add করুন — পরে এটি localStorage-এ থাকবে।</div>
+
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <input id="staffInput" placeholder="Add staff number (e.g. 01712345678)" />
+      <button id="addStaffBtn" type="button">Add</button>
+    </div>
+
+    <div class="staff-list" id="staffList"></div>
+
+    <div class="actions">
+      <button id="sendAllBtn">Send (Patient + Team)</button>
+      <button id="sendPatientBtn">Send Patient Only</button>
+      <button id="copyAllBtn" type="button">Copy All Messages</button>
+    </div>
+
+    <div class="hint">
+      নোট: আপনার ব্রাউজারে যে WhatsApp account log-in আছে সেটি থেকে message পাঠানো হবে। যদি আপনি চান message business উদ্যোগ (business number) থেকে যাক — সেই browser/device-এ Business WhatsApp logged-in থাকতে হবে। পুরোপুরি automated পাঠাতে চাইলে WhatsApp Cloud API/বাজেট লাগবে।
+    </div>
+
+    <div style="margin-top:12px">
+      <strong>Generated links / fallback (if popup blocked):</strong>
+      <div id="links" class="link-list"></div>
+    </div>
+  </div>
+
+<script>
+const TEAM_KEY = 'oe_team_numbers_v1';
+
+// helpers
+function sanitizeNumber(raw){
+  if(!raw) return '';
+  let s = String(raw).replace(/[^\d]/g,'');
+  // common BD patterns:
+  if(s.startsWith('880')) return s;     // 8801...
+  if(s.startsWith('88')) return s;      // 881...
+  if(s.length === 11 && s.startsWith('0')) return '88' + s; // 017...
+  if(s.length === 10 && s.startsWith('1')) return '88' + s; // 171...
+  // fallback: return digits as-is
+  return s;
+}
+
+function loadTeam(){
+  try { return JSON.parse(localStorage.getItem(TEAM_KEY) || '[]'); }
+  catch(e){ return []; }
+}
+function saveTeam(arr){
+  localStorage.setItem(TEAM_KEY, JSON.stringify(arr));
+  renderTeam();
+}
+
+function renderTeam(){
+  const container = document.getElementById('staffList');
+  const arr = loadTeam();
+  if(arr.length === 0){
+    container.innerHTML = '<div class="small">No team members yet.</div>';
+    return;
+  }
+  container.innerHTML = '';
+  arr.forEach((num, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'staff-item';
+    div.innerHTML = '<span>' + num + '</span><button data-idx="'+idx+'">Remove</button>';
+    container.appendChild(div);
+  });
+  // add remove handlers
+  container.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const index = Number(e.target.getAttribute('data-idx'));
+      const a = loadTeam();
+      a.splice(index,1);
+      saveTeam(a);
+    });
+  });
+}
+
+// build messages
+function buildPatientMessage(name, date, time, note){
+  const lines = [];
+  lines.push('Hello ' + (name || '') + ',');
+  lines.push('');
+  lines.push('This is Oral Ease Dental Care. আপনার appointment-confirmation নিচে:');
+  lines.p
